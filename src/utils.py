@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 from contextlib import contextmanager
 
-legal_str = ""
+legal_str = set("ACGTURYSWKMBDHVNacgturyswkmbdhvn-?.*")
 
 def read_fasta(in_path: Path) -> dict[str, str]:
     """读取目标文档，返回原始的字典记录。如dict["raw_name" : "seq"]"""
@@ -33,6 +33,25 @@ def atomic_open(path: str | Path, mode: str = "w", **kw):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, mode, **kw) as f:
-        yield f
-    os.replace(tmp, path)
+    try:
+        with open(tmp, mode, **kw) as f:
+            yield f
+        os.replace(tmp, path)
+    except BaseException as e:
+        tmp.unlink(missing_ok=True)
+        raise
+
+def validate_raw_seq(new_records: dict[str, str], label = "") -> list[tuple[str, int]]:
+    """校验原始序列是否有非法字符并返回序列长度"""
+    if not new_records:
+        raise ValueError(f"文件{label}里没有任何记录")
+    lens  = []
+    for name, seq in new_records.items():
+        if not seq:
+            raise ValueError(f"文件{label}里的菌株{name}不存在序列")
+        len_seq = len(seq)
+        bad = sorted(set(seq) - legal_str)
+        if bad:
+            raise ValueError(f"文件{label}里菌株{name}有非法字符{bad}")
+        lens.append((name, len_seq))
+    return lens

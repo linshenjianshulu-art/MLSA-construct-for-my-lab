@@ -1,24 +1,24 @@
 from pathlib import Path
 import re, argparse, path_and_cmd
-from utils import read_fasta
+from utils import read_fasta, validate_raw_seq
 
 from utils import atomic_open
 
-_STRAIN_RE = re.compile(r"(?:type\s+)?strain\s+(.+)$", re.I)
+_STRAIN_RE = re.compile(r"(?:type\s+)?(?:strain|isolate)\s+(.+)$", re.I)
 _STOP = {
     "chromosome", "complete", "genome", "ribosomal", "rna", "rrna", "gene",
     "partial", "cds", "type", "sequence", "dna", "strain", "for", "16s",
     "gyrb", "rpob", "trpb", "subsp", "subsp.", "dna-directed", "tryptophan",
-    "gyrase"
+    "gyrase", "isolate"
 }
 
 def quit_str(your_strain : str) -> str:
+    """"去掉字符串最后的所有英文"""
     your_strain = your_strain[:-2]
     if your_strain[-1].isdigit():
         return your_strain
     else:
         return quit_str(your_strain)
-
 
 def strain_retrieve(nam : str) -> str | None:
     """获取菌株名称，返回字符串"""
@@ -27,7 +27,7 @@ def strain_retrieve(nam : str) -> str | None:
         pass
     token : list[str] = []
     for k in str(raw_search.group(1)).split():
-        k = k.strip(".,")
+        k = k.strip(".,()")
         if k.lower() in _STOP:
             break
         token.append(k)
@@ -86,19 +86,24 @@ def main() -> None:
     out_path : Path = Path(args.out)
     out_path.mkdir(parents=True, exist_ok=True)
     map_path = out_path / "map.tsv"
+    seq_lens_path = out_path / "seq_lens.tsv"
 
     input_file_name = sorted(in_path.glob("*.fasta"))
     if not input_file_name:
         raise SystemExit(f"系统找不到文件{in_path}")
-    with open(map_path, "w", encoding="utf-8") as f:
+    with open(map_path, "w", encoding="utf-8") as f ,\
+        open(seq_lens_path, "w", encoding="utf-8") as l:
         for files in input_file_name:
             out_file = out_path / f"{files.stem.strip()}_renamed.fasta"
             records, maps = rename_program(files, out_file)
+            tem = validate_raw_seq(records, label = files.stem)
             with atomic_open(out_file, "w", encoding="utf-8") as ft:
                 for strain_name, seq in records.items():
                     ft.write(f"{strain_name}\n{seq}\n")
                 for old, new in maps:
                     f.write(f"{files.stem}\t{old}\t{new}\n")
+                for name, seq_len in tem:
+                    l.write(f"{files.stem}\t{name}\t{seq_len}\n")
 
 
 if __name__ == "__main__":
