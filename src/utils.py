@@ -1,5 +1,5 @@
 from pathlib import Path
-import os
+import os, subprocess
 from contextlib import contextmanager
 
 legal_str = set("ACGTURYSWKMBDHVNacgturyswkmbdhvn-?.*")
@@ -55,3 +55,25 @@ def validate_raw_seq(new_records: dict[str, str], label = "") -> list[tuple[str,
             raise ValueError(f"文件{label}里菌株{name}有非法字符{bad}")
         lens.append((name, len_seq))
     return lens
+
+def win_to_wsl(file_name):
+    path = os.path.abspath(file_name)
+    drive , rest = os.path.splitdrive(path)
+    return "/mnt/" + drive[0].lower() + rest.replace("\\","/")
+
+def run_wsl(args : list[str], check : bool = True ) -> subprocess.CompletedProcess:
+    env = {**os.environ, "WSL_UTF-8" : "1"}
+    result = subprocess.run(["wsl", *args],
+                            stderr = subprocess.PIPE,
+                            stdout = subprocess.PIPE,
+                            text=True,
+                            encoding = "utf-8",
+                            errors = "replace",
+                            env=env
+                            )
+    if check and result.returncode != 0:
+        raise RuntimeError(
+            f"wsl return_code:{result.returncode} when running command:{' '.join(args)}\n"
+            f" stderr : {result.stderr}"
+        )
+    return result

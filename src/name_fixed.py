@@ -99,11 +99,12 @@ def main() -> None:
             tem = validate_raw_seq(records, label = files.stem)
             with atomic_open(out_file, "w", encoding="utf-8") as ft:
                 for strain_name, seq in records.items():
-                    ft.write(f"{strain_name}\n{seq}\n")
+                    ft.write(f">{strain_name}\n{seq}\n")
                 for old, new in maps:
                     f.write(f"{files.stem}\t{old}\t{new}\n")
                 for name, seq_len in tem:
                     l.write(f"{files.stem}\t{name}\t{seq_len}\n")
+                print(f"{files.stem}\tsuccessfully\t>{out_file.stem}")
 
 
 if __name__ == "__main__":
