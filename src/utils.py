@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from pathlib import Path
 import os, subprocess
+from collections import Counter
 from contextlib import contextmanager
 
 legal_str = set("ACGTURYSWKMBDHVNacgturyswkmbdhvn-?.*")
@@ -77,3 +80,16 @@ def run_wsl(args : list[str], check : bool = True ) -> subprocess.CompletedProce
             f" stderr : {result.stderr}"
         )
     return result
+
+def check_species(in_parent : Path) -> bool:
+    counter : Counter[str] = Counter()
+    files = sorted(in_parent.glob("*.fasta"))
+    base_lens = len(files)
+    for file in files:
+        tmp = read_fasta(file)
+        counter.update(tmp.keys())
+    for name in list(counter.keys()):
+        if counter[name] != base_lens:
+            print(f"[error] : {name} : {counter[name]} != {base_lens}")
+            return False
+    return True

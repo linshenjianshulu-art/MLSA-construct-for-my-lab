@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from pathlib import Path
 import re, argparse, path_and_cmd
 from utils import read_fasta, validate_raw_seq
@@ -14,7 +16,7 @@ _STOP = {
 
 def quit_str(your_strain : str) -> str:
     """"去掉字符串最后的所有英文"""
-    your_strain = your_strain[:-2]
+    your_strain = your_strain[:-1]
     if your_strain[-1].isdigit():
         return your_strain
     else:

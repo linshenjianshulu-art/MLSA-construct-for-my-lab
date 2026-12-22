@@ -1,7 +1,11 @@
+from __future__ import annotations
+
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import path_and_cmd, argparse
-from utils import win_to_wsl, run_wsl, atomic_open
+from utils import win_to_wsl, run_wsl, atomic_open, validate_raw_seq, read_fasta
+from queue import Queue
+result_q = Queue()
 
 def mafft_aligned(in_path : Path, out_path : Path) -> None:
     mafft_args = [path_and_cmd.mafft_BIN,
@@ -14,7 +18,10 @@ def mafft_aligned(in_path : Path, out_path : Path) -> None:
         out_file = out_path / f"{in_path.stem.strip()}_aligned.fasta"
         with atomic_open(out_file, "w", encoding = "utf-8") as fout:
             fout.write(result.stdout)
-            print(f"{in_path.name}\tsuccessfully\t>\t{out_file.name}")
+        result_records = read_fasta(out_file)
+        len_records = validate_raw_seq(result_records, out_file.stem)
+        result_q.put((out_file.stem, len_records))
+        print(f"{in_path.name}\tsuccessfully\t->\t{out_file.name}")
 
 def main() -> None:
     ap = argparse.ArgumentParser(description = "使用MAFFT正在对序列进行比对")
@@ -30,6 +37,7 @@ def main() -> None:
     jobs = args.jobs or path_and_cmd.mafft_jobs
     in_path = Path(args.input)
     out_path = Path(args.output)
+    out_file_tsv = out_path / "aligned_lens.tsv"
     out_path.mkdir(parents = True, exist_ok = True)
 
     files = sorted(in_path.glob("*_renamed.fasta"))
@@ -39,6 +47,11 @@ def main() -> None:
     error : list[tuple[str, Exception]] = []
     with ThreadPoolExecutor(max_workers = max(1, min(jobs, len(tasks)))) as executor:
         works = {executor.submit(mafft_aligned, in_path, out_path): in_path for in_path, out_path in tasks}
+        for _ in range(len(tasks)):
+            stem, len_records = result_q.get()
+            with open(out_file_tsv, "a", encoding = "utf-8") as fout:
+                for name, seq in len_records:
+                    fout.write(f"{stem}\t{name}\t{seq}\n")
         for work in works:
             try:
                 work.result()
