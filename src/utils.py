@@ -40,7 +40,7 @@ def atomic_open(path: str | Path, mode: str = "w", **kw):
         with open(tmp, mode, **kw) as f:
             yield f
         os.replace(tmp, path)
-    except BaseException as e:
+    except BaseException:
         tmp.unlink(missing_ok=True)
         raise
 
@@ -81,15 +81,18 @@ def run_wsl(args : list[str], check : bool = True ) -> subprocess.CompletedProce
         )
     return result
 
-def check_species(in_parent : Path) -> bool:
+def check_species(in_parent : Path) -> tuple[bool, list[tuple[str, int]]]:
     counter : Counter[str] = Counter()
     files = sorted(in_parent.glob("*.fasta"))
     base_lens = len(files)
+    check = True
+    errors : list[tuple[str, int]] = []
     for file in files:
         tmp = read_fasta(file)
         counter.update(tmp.keys())
     for name in list(counter.keys()):
         if counter[name] != base_lens:
             print(f"[error] : {name} : {counter[name]} != {base_lens}")
-            return False
-    return True
+            errors.append((name, counter[name]))
+            check = False
+    return check, errors
