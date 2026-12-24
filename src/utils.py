@@ -59,6 +59,29 @@ def validate_raw_seq(new_records: dict[str, str], label = "") -> list[tuple[str,
         lens.append((name, len_seq))
     return lens
 
+def validate_for_result(records : dict[str, str | list], label = "") -> int:
+    """"校验比对修建后或者串联后的序列，确保序列长度一定"""
+    if not records:
+        raise ValueError(f"文件{label}里没有任何记录")
+    lens : list[tuple[str, int]] = []
+    for name, seq in records.items():
+        if not seq:
+            raise ValueError(f"文件{label}里的菌株{name}不存在序列")
+        fix_seq : str = ""
+        if isinstance(seq, str):
+            fix_seq = seq
+        elif isinstance(seq, list):
+            fix_seq = "".join(seq)
+        bad = sorted(set(fix_seq) - legal_str)
+        if bad:
+            raise ValueError(f"文件{label}里菌株{name}有非法字符{bad}")
+        lens.append((name, len(seq)))
+    len_set = {length for _, length in lens}
+    if len(len_set) != 1:
+        detail = ", ".join(f"{n} : {l}" for n, l in lens)
+        raise ValueError(f"文件{label}里的菌株序列不统一长度, {detail}")
+    return next(iter(len_set))
+
 def win_to_wsl(file_name):
     path = os.path.abspath(file_name)
     drive , rest = os.path.splitdrive(path)

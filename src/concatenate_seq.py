@@ -1,6 +1,6 @@
 import path_and_cmd, argparse
 from pathlib import Path
-from utils import check_species, read_fasta, atomic_open
+from utils import check_species, read_fasta, atomic_open, validate_for_result
 
 
 def main() -> None:
@@ -22,32 +22,35 @@ def main() -> None:
         raise ValueError("菌株颗粒度不对齐，无法进行拼接，请检查各文件中相同菌种的菌株名称是否一致")
 
     #真正开始串联序列，并生成分区文件
-    records : dict[str, list[str]] = {}
-    gene_tuples : list[str] = []
+    records : dict[str, str] = {}
+    gene_tuples : list[tuple[str, int]] = []
     start_num : int = 1
+    p : int = 1
     files = sorted(in_path.glob("*.fasta"))
 
     if not files:
         raise FileExistsError("没有找到.fasta结尾的目标文件")
     for file in files:
         tmp_record = read_fasta(file)
-        gene_tuples.append(file.stem)
+        le = validate_for_result(tmp_record, label = file.name)
+        gene_tuples.append((file.stem, le))
         if not tmp_record:
             raise ValueError(f"[FAIL] {file} is empty")
         for name, seq in tmp_record.items():
-            records[name].append(seq)
-    first_len_dir = next(iter(records.items()))
-    seq_list = first_len_dir[1]
+            if name not in records:
+                records[name] = seq
+            else:
+                tmp_str = records[name].strip()
+                records[name] = tmp_str + seq.strip()
     with atomic_open(partitions_file, "w", encoding = "utf-8") as parts:
-        for i in range(len(seq_list)):
-            lens = len(seq_list[i])
-            end_num = start_num + int(lens)
-            parts.write(f"DNA, p{i+1}_{gene_tuples[i]} = {start_num}-{end_num}\n")
+        for gene, lens in gene_tuples:
+            end_num = start_num + int(lens) -1
+            parts.write(f"DNA, p{p}_{gene} = {start_num}-{end_num}\n")
             start_num = end_num + 1
+            p += 1
     with atomic_open(out_file, "w", encoding = "utf-8") as out:
         for name, seq in records.items():
-            final_seq = "".join(seq)
-            out.write(f">{name}\n{final_seq}\n")
+            out.write(f">{name}\n{seq}\n")
 
 
 
