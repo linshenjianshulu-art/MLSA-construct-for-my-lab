@@ -33,6 +33,7 @@ def main() -> None:
 
     if args.threads:
         path_and_cmd.mafft_threads = args.threads
+    print("正在使用MAFFT比对序列......")
 
     jobs = args.jobs or path_and_cmd.mafft_jobs
     in_path = Path(args.input)

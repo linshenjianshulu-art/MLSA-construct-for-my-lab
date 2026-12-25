@@ -25,10 +25,11 @@ def trimal_trimmed(in_path : Path, out_path : Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="使用trimAl进行多序列修剪")
-    ap.add_argument("--input", default = path_and_cmd.mafft_sequence_path)
-    ap.add_argument("--output", default = path_and_cmd.trimmed_sequence_path)
+    ap.add_argument("--input", default = str(path_and_cmd.mafft_sequence_path))
+    ap.add_argument("--output", default = str(path_and_cmd.trimmed_sequence_path))
     args = ap.parse_args()
 
+    print("正在使用trimAl修建比对好的序列......")
     in_path = Path(args.input)
     out_path = Path(args.output)
     out_path.mkdir(parents = True, exist_ok = True)

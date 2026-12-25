@@ -111,6 +111,7 @@ def check_species(in_parent : Path) -> tuple[bool, list[tuple[str, int]]]:
     check = True
     errors : list[tuple[str, int]] = []
     for file in files:
+        print(f"正在扫描{file}的菌株名称是否合规")
         tmp = read_fasta(file)
         counter.update(tmp.keys())
     for name in list(counter.keys()):

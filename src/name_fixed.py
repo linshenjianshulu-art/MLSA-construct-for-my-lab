@@ -84,6 +84,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(path_and_cmd.renamed_sequence_path))
     args = ap.parse_args()
 
+    print("命名和质检序列中......")
+
     in_path : Path = Path(args.raw)
     out_path : Path = Path(args.out)
     out_path.mkdir(parents=True, exist_ok=True)

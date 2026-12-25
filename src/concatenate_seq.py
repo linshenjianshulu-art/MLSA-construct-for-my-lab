@@ -4,13 +4,14 @@ from utils import check_species, read_fasta, atomic_open, validate_for_result
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--input", default = path_and_cmd.trimmed_sequence_path)
-    ap.add_argument("--output", default = path_and_cmd.concatenate_sequence_path)
-    ap.add_argument("--partitions", default = path_and_cmd.concatenate_sequence_path)
+    ap = argparse.ArgumentParser(description = "串联起多个基因序列")
+    ap.add_argument("--input", default = str(path_and_cmd.trimmed_sequence_path))
+    ap.add_argument("--output", default = str(path_and_cmd.concatenate_sequence_path))
+    ap.add_argument("--partitions", default = str(path_and_cmd.concatenate_sequence_path))
     args = ap.parse_args()
 
     #对进来的序列进行一个质检，确保连接之后的长度相对一致，不会出现乱套的情况
+    print("正在串联多基因序列中......")
     in_path = Path(args.input)
     out_path = Path(args.output)
     partitions_path = Path(args.partitions)
